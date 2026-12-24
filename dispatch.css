@@ -8,11 +8,11 @@
 .planet{right:13%;top:50%;transform:translateY(-44%) rotate(-19deg);transform-style:preserve-3d;
  background:radial-gradient(circle at 35% 25%,#268e87,#083044 64%,#03141f 87%);
  box-shadow:inset 4px 3px 10px #6fffffa6,0 0 46px #56ffe340}
+.axis{transform:rotateX(-27deg)}
 .axis,.turn,.strip{transform-style:preserve-3d}
 .turn{animation:revolve 64s linear infinite;transform:rotateY(-52deg)}
 .turn span{border:1px solid #83efe828;box-sizing:border-box}
-.strip{position:absolute;left:50%;top:50%}
-.strip i{position:absolute;left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;background:#8bf2cd;backface-visibility:hidden}
+.strip{position:absolute;left:calc(50% - 2px);top:calc(50% - 2px);width:4px;height:4px;border-radius:50%}
 .orbit{transform:rotateX(72deg) scale(1.72);border:1.5px solid #ff9a73}
 .orbit:before{content:"";position:absolute;left:15px;top:32px;width:8px;height:8px;background:#ff7954;border-radius:50%;transform:rotateX(-72deg);box-shadow:0 0 9px #ff7954}
 @keyframes revolve{from{transform:rotateY(-52deg)}to{transform:rotateY(-412deg)}}
