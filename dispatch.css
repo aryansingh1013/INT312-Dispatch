@@ -4,6 +4,9 @@
  display:flex;align-items:center;padding:0 5%;isolation:isolate}
 .wordmark{font:bold clamp(44px,8vw,98px)/1 Georgia,serif;letter-spacing:-.065em;color:#fffdf5;z-index:1}
 .wordmark b{color:#ff7954}
+.st-key-feed_controls [data-testid="stCaptionContainer"] p{color:#25625b;font-weight:600}
+[data-testid="stRadio"] [role="radiogroup"]{gap:.5rem 1.6rem;border-bottom:1px solid #cad6d5;padding-bottom:.6rem}
+[data-testid="stRadio"] label:has(input:checked) p{font-weight:700;color:#006858}
 .planet,.axis,.turn,.turn span,.orbit{width:200px;height:200px;border-radius:50%;position:absolute}
 .planet{right:13%;top:50%;transform:translateY(-44%) rotate(-19deg);transform-style:preserve-3d;
  background:radial-gradient(circle at 35% 25%,#268e87,#083044 64%,#03141f 87%);

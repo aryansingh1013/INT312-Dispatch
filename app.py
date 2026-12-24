@@ -28,7 +28,8 @@ def update_feed(checked):
         st.rerun()
 
 
-with st.container(horizontal=True, vertical_alignment="center"):
+with st.container(horizontal=True, vertical_alignment="center", key="feed_controls"):
+    feed_status = st.empty()
     use_export = (DATA / "hadoop.json").exists() and st.toggle(
         "Use Hadoop snapshot", help="Show the 138 articles from the INT312 YARN demonstration.")
     if not use_export and st.button("Refresh news", icon=":material/refresh:"):
@@ -45,7 +46,7 @@ elif "Offline" in origin:
     st.warning("Feeds are unavailable. Showing saved stories until the next check.")
 else:
     status = "Live RSS · Checked " + checked.strftime("%d %b, %H:%M:%S IST")
-st.caption(f"{status}   /   {len(rows)} stories   /   {len(sources)} publishers")
+feed_status.caption(f"{status}   /   {len(rows)} stories   /   {len(sources)} publishers")
 page = st.radio("Sections", ["Latest", "For You", "Trending", "Analytics", "About"],
                 horizontal=True, label_visibility="collapsed")
 history = st.session_state.setdefault("history", [])
@@ -110,8 +111,10 @@ query = a.text_input("Search", placeholder="Search headlines and summaries…", 
 source = b.selectbox("Publisher", ["All publishers"]+sources, label_visibility="collapsed")
 order = c.selectbox("Sort", (["Recommended"] if page != "Latest" else []) +
                     ["Newest first","Oldest first"], label_visibility="collapsed")
-topic = st.pills("Topics", topics, label_visibility="collapsed")
-india = any(r.get("section") == "India" for r in rows) and st.checkbox("India feed only")
+with st.container(horizontal=True, vertical_alignment="center"):
+    topic = st.pills("Topics", topics, label_visibility="collapsed")
+    india = any(r.get("section") == "India" for r in rows) and st.checkbox("India feed only")
+    page_picker = st.container(width=145)
 feed = rank(rows, page, interests, history) if order == "Recommended" else rows
 if order == "Oldest first":
     feed = sorted(rows, key=lambda r:(not r["date"], r["date"]))
@@ -123,8 +126,8 @@ if not feed:
     st.info("No matches. Clear a filter or try another search.")
     st.stop()
 pages = (len(feed)+8)//9
-number = st.selectbox("Page", range(1,pages+1), format_func=lambda i:f"Page {i} of {pages}",
-                      label_visibility="collapsed", width=160) if pages > 1 else 1
+number = page_picker.selectbox("Page", range(1,pages+1), format_func=lambda i:f"Page {i} of {pages}",
+                               label_visibility="collapsed") if pages > 1 else 1
 for i,row in enumerate(feed[(number-1)*9:number*9]):
     if i%3 == 0:
         columns = st.columns(3, gap="medium")
@@ -132,7 +135,7 @@ for i,row in enumerate(feed[(number-1)*9:number*9]):
         if row["image"]:
             st.html(f'<img class="photo" alt="" referrerpolicy="no-referrer" src="{escape(row["image"])}">')
         st.html(f'<div class="tag">{escape(row["category"])} &nbsp; / &nbsp; {escape(row["source"])}</div>'
-                f'<a class="story" target="_blank" rel="noopener noreferrer" href="{escape(row["url"])}">{escape(row["title"])}</a>' )
+                f'<a class="story" target="_blank" rel="noopener noreferrer" href="{escape(row["url"])}">{escape(row["title"])}</a>')
         st.caption(datetime.fromisoformat(row["date"]).astimezone(IST).strftime(
             "%d %b %Y · %H:%M IST") if row["date"] else "Date unavailable")
         st.text(row["description"] or "Visit the publisher for the full story.")

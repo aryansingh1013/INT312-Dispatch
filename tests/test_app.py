@@ -28,6 +28,19 @@ class NewsTests(unittest.TestCase):
         self.assertNotIn(first, rank(self.rows, "", [], [], 1))
         self.assertEqual(rank(self.rows, "For You", [], [first["id"]])[-1], first)
 
+    @patch("pipeline.collect")
+    def test_live_refresh(self, collect):
+        from streamlit import cache_data
+        cache_data.clear()
+        self.addCleanup(cache_data.clear)
+        collect.side_effect = [self.rows[:2], self.rows[:3]]
+        app = AppTest.from_file(str(pipeline.DATA.parent / "app.py"), default_timeout=60).run()
+        self.assertIn("Live RSS", app.caption[0].value)
+        self.assertIn("2 stories", app.caption[0].value)
+        next(b for b in app.button if b.label == "Refresh news").click().run()
+        self.assertIn("3 stories", app.caption[0].value)
+        self.assertEqual(collect.call_count, 2)
+
     @patch("pipeline.collect", return_value=[])
     def test_offline(self, mock):
         app = AppTest.from_file(str(pipeline.DATA.parent / "app.py"), default_timeout=60).run()
