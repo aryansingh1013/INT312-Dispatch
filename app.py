@@ -5,7 +5,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from pipeline import load
+from pipeline import DATA, load
 from ranking import rank
 
 st.set_page_config(page_title="Dispatch | News", layout="wide")
@@ -19,11 +19,15 @@ st.html("""<style>
 </style><div class="mast">Dispatch<span>.</span></div>""")
 
 @st.cache_data(ttl=900, show_spinner="Checking news feeds…")
-def news():
-    return load()
+def news(use_export):
+    return load(use_export)
 
 
-rows, origin = news()
+use_export = (DATA / "hadoop.json").exists() and st.toggle(
+    "Use Hadoop snapshot", value=True, help="Switch off for live RSS feeds.")
+if use_export:
+    st.caption("24 Dec 2026 · Saved YARN results · Switch off for live RSS")
+rows, origin = news(use_export)
 sources = sorted({r["source"] for r in rows})
 topics = sorted({r["category"] for r in rows})
 st.caption(f"{origin}   /   {len(rows)} stories   /   {len(sources)} publishers   /   Dates in UTC")
@@ -41,8 +45,11 @@ def story(row):
     st.write(row["description"])
     st.link_button("Read at " + row["source"], row["url"], type="primary")
     st.divider()
-    st.markdown("**Similar stories**")
-    for item in rank(rows, "", [], [], rows.index(row)+1)[:4]:
+    st.markdown("**More in this category**")
+    related = rank(rows, "", [], [], rows.index(row)+1)[:4]
+    if not related:
+        st.caption("No other stories in this category yet.")
+    for item in related:
         st.link_button(item["title"], item["url"])
 
 
@@ -52,10 +59,12 @@ if page == "About":
     st.subheader("System architecture")
     st.code("RSS feeds → raw entries → clean & deduplicate\n"
             "→ Python topic scoring → article records\n"
-            "→ TF-IDF & cosine similarity → Streamlit")
-    st.write("Topic words and feed sections vote for a category. Opening story details adds the article to your session profile. For You compares that profile and selected topics with each story, moving opened items down. External link clicks are not tracked.")
+            "→ Category matching → Streamlit")
+    st.write("Topic words and feed sections vote for a category. Opening story details adds the article to your session profile. For You shows unopened stories first, then prioritizes selected topics and categories you open most often. External link clicks are not tracked.")
     st.write("Feeds are cached for 15 minutes. Missing feeds are skipped. If all fail, a saved NASA archive appears. Publishers own their articles.")
-    st.write("Planned Hadoop path — raw records → HDFS → Streaming mapper and reducer → JSON export. Active source is shown above.")
+    st.write("Hadoop snapshot — HDFS → Java MapReduce on YARN → JSON export. The mapper scores keywords and the reducer groups articles by category. Streamlit reads the saved output.")
+    if use_export:
+        st.code("application_1798127931784_0001")
     st.stop()
 
 if page == "Analytics":
@@ -79,7 +88,7 @@ if page == "For You":
     st.session_state.topics = interests
     st.caption(f"{len(history)} stories opened this session. Choose topics or open story details to personalize your feed.")
 elif page == "Trending":
-    st.caption("Ranked by average similarity to other stories with a bonus for recent coverage. No traffic data is used.")
+    st.caption("Categories with more stories appear first. Ties show the newest story first. No traffic data is used.")
 
 a,b,c = st.columns([2,1,1])
 query = a.text_input("Search", placeholder="Search headlines and summaries…", label_visibility="collapsed")

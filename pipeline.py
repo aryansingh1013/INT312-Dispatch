@@ -11,7 +11,10 @@ from urllib.parse import urlsplit
 
 import feedparser
 import requests
-from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+ENGLISH_STOP_WORDS = set(
+    "a an and are as at be by for from has have he in is it its of on or that the "
+    "this to was were will with you your they their how what who why when which".split()
+)
 
 FEEDS = [
     ("BBC", "https://feeds.bbci.co.uk/news/world/rss.xml", "World"),
@@ -66,7 +69,7 @@ def process(entry, source, hint):
                   if m.get("type", "image").startswith("image")
                   and valid(m.get("url", m.get("href", "")))), "")
     return dict(id=hashlib.sha256(url.encode()).hexdigest(), title=title, description=desc,
-                url=url, source=source, date=date, image=image, keywords=[w for w, _ in words.most_common(7)], category=categorize(words, hint))
+                url=url, source=source, date=date, image=image, keywords=[w for w, _ in words.most_common(7)], hint=hint, category=categorize(words, hint))
 
 
 def fetch(feed):
@@ -102,10 +105,10 @@ def collect():
         return list(unique(r for batch in pool.map(fetch, FEEDS) for r in batch))
 
 
-def load():
+def load(use_export=False):
     export = DATA / "hadoop.json"
-    if export.exists():
-        return json.loads(export.read_text(encoding="utf8")), "Hadoop export"
+    if use_export and export.exists():
+        return json.loads(export.read_text(encoding="utf8")), "Hadoop export · Java MapReduce snapshot"
     rows = collect()
     if rows:
         return rows, "Python · RSS"

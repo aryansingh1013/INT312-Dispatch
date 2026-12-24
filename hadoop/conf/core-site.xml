@@ -1,0 +1,4 @@
+<configuration>
+  <property><name>fs.defaultFS</name><value>hdfs://127.0.0.1:19820</value></property>
+  <property><name>hadoop.tmp.dir</name><value>C:/INT312Lab/tmp</value></property>
+</configuration>

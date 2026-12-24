@@ -1,24 +1,22 @@
-import numpy as np
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
+from collections import Counter
 
 
 def rank(rows, mode, interests, history, focus=None):
+    """Rows arrive newest first. Stable sorting keeps that order for ties."""
     if not rows or mode == "Latest":
         return rows
-    docs = [f"{r['category']} {r['category']} {r['title']} {r['description']}" for r in rows]
-    vectorizer = TfidfVectorizer(stop_words="english", sublinear_tf=True)
-    matrix = vectorizer.fit_transform(docs)
-    if focus:
-        scores = cosine_similarity(matrix, matrix[focus-1]).ravel()
-    elif mode == "Trending":
-        # Input is ordered newest first. Reward related coverage and recency.
-        scores = cosine_similarity(matrix).mean(axis=1) + .04/(1+np.arange(len(rows))/20)
-    else:
-        query = vectorizer.transform([" ".join(interests)]).toarray()
-        read = [i for i,r in enumerate(rows) if r["id"] in history]
-        if read:
-            query += np.asarray(matrix[read].mean(axis=0))
-        scores = cosine_similarity(matrix, query).ravel()
-        scores[read] -= 2
-    return [rows[i] for i in np.argsort(-scores, kind="stable") if i+1 != focus]
+    if focus is not None:
+        story = rows[focus - 1]
+        return [r for r in rows if r["category"] == story["category"]
+                and r["id"] != story["id"]]
+    if mode == "Trending":
+        counts = Counter(r["category"] for r in rows)
+        return sorted(rows, key=lambda r: counts[r["category"]], reverse=True)
+
+    opened = Counter(r["category"] for r in rows if r["id"] in history)
+
+    def priority(row):
+        category = row["category"]
+        return (row["id"] in history, category not in interests, -opened[category])
+
+    return sorted(rows, key=priority)

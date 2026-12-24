@@ -15,6 +15,14 @@ class NewsTests(unittest.TestCase):
         self.assertEqual(pipeline.clean("<b>Space</b> &amp; time"), "Space & time")
         self.assertEqual(list(pipeline.unique(self.rows*2)), self.rows)
 
+    def test_categories(self):
+        rows = [dict(id=i, category=c) for i, c in enumerate(["Sports", "Science", "Science"])]
+        self.assertEqual(rank(rows, "For You", [], []), rows)
+        self.assertEqual(rank(rows, "For You", ["Science"], [],)[0], rows[1])
+        self.assertEqual(rank(rows, "For You", [], [1]), [rows[2], rows[0], rows[1]])
+        self.assertEqual(rank(rows, "Trending", [], []), [rows[1], rows[2], rows[0]])
+        self.assertEqual(rank(rows, "", [], [], 2), [rows[2]])
+
     def test_ranking(self):
         first = self.rows[0]
         self.assertNotIn(first, rank(self.rows, "", [], [], 1))
@@ -23,6 +31,10 @@ class NewsTests(unittest.TestCase):
     @patch("pipeline.collect", return_value=[])
     def test_offline(self, mock):
         app = AppTest.from_file(str(pipeline.DATA.parent / "app.py"), default_timeout=60).run()
+        if app.toggle:
+            self.assertIn("138 stories", app.caption[1].value)
+            app.toggle[0].set_value(False).run()
+        self.assertIn("Offline archive", app.caption[0].value)
         self.assertFalse(app.exception)
         self.assertTrue(app.button)
         for page in ("For You", "Trending", "Analytics", "About"):
