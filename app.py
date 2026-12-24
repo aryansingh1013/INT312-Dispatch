@@ -6,30 +6,25 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from design import masthead
 from pipeline import DATA, load
 from ranking import rank
 
 st.set_page_config(page_title="Dispatch | News", layout="wide")
-st.html("""<style>
-.block-container{max-width:1220px;padding-top:3.6rem}
-.mast{font: bold 52px Georgia;letter-spacing:-3px;border-bottom:3px solid #152d30}
-.mast span,.tag{color:#006858}
-.tag{font:700 12px sans-serif;letter-spacing:1px;text-transform:uppercase;margin:6px 0}
-.story{font: bold 24px/1.14 Georgia;letter-spacing:-.5px;margin:8px 0}
-.photo{width:100%;aspect-ratio:1.85;object-fit:cover;background:#e4ebe6;border-radius:6px}
-</style><div class="mast">Dispatch<span>.</span></div>""")
+st.html(masthead())
+REFRESH_SECONDS = 120
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
 
-@st.cache_data(ttl=300, show_spinner="Checking news feeds…")
+@st.cache_data(ttl=REFRESH_SECONDS, show_spinner="Checking news feeds…")
 def news(use_export):
     return (*load(use_export), datetime.now(IST))
 
 
-@st.fragment(run_every=300)
+@st.fragment(run_every=10)
 def update_feed(checked):
-    if (datetime.now(IST) - checked).total_seconds() >= 300:
+    if (datetime.now(IST) - checked).total_seconds() >= REFRESH_SECONDS:
         st.rerun()
 
 
@@ -49,7 +44,7 @@ elif "Offline" in origin:
     status = "Offline archive · NASA"
     st.warning("Feeds are unavailable. Showing saved stories until the next check.")
 else:
-    status = "Live RSS · Checked " + checked.strftime("%d %b, %H:%M IST")
+    status = "Live RSS · Checked " + checked.strftime("%d %b, %H:%M:%S IST")
 st.caption(f"{status}   /   {len(rows)} stories   /   {len(sources)} publishers")
 page = st.radio("Sections", ["Latest", "For You", "Trending", "Analytics", "About"],
                 horizontal=True, label_visibility="collapsed")
@@ -81,7 +76,7 @@ if page == "About":
             "→ Python topic scoring → article records\n"
             "→ Category matching → Streamlit")
     st.write("Topic words and feed sections vote for a category. Opening story details adds the article to your session profile. For You shows unopened stories first, then prioritizes selected topics and categories you open most often. External link clicks are not tracked.")
-    st.write("Live RSS checks for updates every five minutes while this page is open. Refresh news checks immediately. Missing feeds are skipped. If all fail, a saved NASA archive appears. Publishers own their articles.")
+    st.write("Live RSS checks for updates about every two minutes while this page is open. Refresh news checks immediately. Missing feeds are skipped. If all fail, a saved NASA archive appears. Publishers own their articles.")
     st.write("Hadoop snapshot — HDFS → Java MapReduce on YARN → JSON export. The mapper scores keywords and the reducer groups articles by category. Streamlit reads the saved output.")
     if use_export:
         st.code("application_1798127931784_0001")
@@ -133,12 +128,11 @@ number = st.selectbox("Page", range(1,pages+1), format_func=lambda i:f"Page {i} 
 for i,row in enumerate(feed[(number-1)*9:number*9]):
     if i%3 == 0:
         columns = st.columns(3, gap="medium")
-    with columns[i%3]:
-        st.divider()
+    with columns[i%3], st.container(key="article_" + row["id"]):
         if row["image"]:
             st.html(f'<img class="photo" alt="" referrerpolicy="no-referrer" src="{escape(row["image"])}">')
         st.html(f'<div class="tag">{escape(row["category"])} &nbsp; / &nbsp; {escape(row["source"])}</div>'
-                f'<div class="story">{escape(row["title"])}</div>')
+                f'<a class="story" target="_blank" rel="noopener noreferrer" href="{escape(row["url"])}">{escape(row["title"])}</a>' )
         st.caption(datetime.fromisoformat(row["date"]).astimezone(IST).strftime(
             "%d %b %Y · %H:%M IST") if row["date"] else "Date unavailable")
         st.text(row["description"] or "Visit the publisher for the full story.")
