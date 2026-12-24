@@ -1,4 +1,5 @@
 from collections import Counter
+from datetime import datetime, timezone, timedelta
 from html import escape
 
 import pandas as pd
@@ -18,19 +19,38 @@ st.html("""<style>
 .photo{width:100%;aspect-ratio:1.85;object-fit:cover;background:#e4ebe6;border-radius:6px}
 </style><div class="mast">Dispatch<span>.</span></div>""")
 
-@st.cache_data(ttl=900, show_spinner="Checking news feeds…")
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+@st.cache_data(ttl=300, show_spinner="Checking news feeds…")
 def news(use_export):
-    return load(use_export)
+    return (*load(use_export), datetime.now(IST))
 
 
-use_export = (DATA / "hadoop.json").exists() and st.toggle(
-    "Use Hadoop snapshot", value=True, help="Switch off for live RSS feeds.")
-if use_export:
-    st.caption("24 Dec 2026 · Saved YARN results · Switch off for live RSS")
-rows, origin = news(use_export)
+@st.fragment(run_every=300)
+def update_feed(checked):
+    if (datetime.now(IST) - checked).total_seconds() >= 300:
+        st.rerun()
+
+
+with st.container(horizontal=True, vertical_alignment="center"):
+    use_export = (DATA / "hadoop.json").exists() and st.toggle(
+        "Use Hadoop snapshot", help="Show the 138 articles from the INT312 YARN demonstration.")
+    if not use_export and st.button("Refresh news", icon=":material/refresh:"):
+        news.clear(False)
+rows, origin, checked = news(use_export)
+if not use_export:
+    update_feed(checked)
 sources = sorted({r["source"] for r in rows})
 topics = sorted({r["category"] for r in rows})
-st.caption(f"{origin}   /   {len(rows)} stories   /   {len(sources)} publishers   /   Dates in UTC")
+if use_export:
+    status = "Hadoop export · 24 Dec 2026 · Saved YARN results"
+elif "Offline" in origin:
+    status = "Offline archive · NASA"
+    st.warning("Feeds are unavailable. Showing saved stories until the next check.")
+else:
+    status = "Live RSS · Checked " + checked.strftime("%d %b, %H:%M IST")
+st.caption(f"{status}   /   {len(rows)} stories   /   {len(sources)} publishers")
 page = st.radio("Sections", ["Latest", "For You", "Trending", "Analytics", "About"],
                 horizontal=True, label_visibility="collapsed")
 history = st.session_state.setdefault("history", [])
@@ -61,7 +81,7 @@ if page == "About":
             "→ Python topic scoring → article records\n"
             "→ Category matching → Streamlit")
     st.write("Topic words and feed sections vote for a category. Opening story details adds the article to your session profile. For You shows unopened stories first, then prioritizes selected topics and categories you open most often. External link clicks are not tracked.")
-    st.write("Feeds are cached for 15 minutes. Missing feeds are skipped. If all fail, a saved NASA archive appears. Publishers own their articles.")
+    st.write("Live RSS checks for updates every five minutes while this page is open. Refresh news checks immediately. Missing feeds are skipped. If all fail, a saved NASA archive appears. Publishers own their articles.")
     st.write("Hadoop snapshot — HDFS → Java MapReduce on YARN → JSON export. The mapper scores keywords and the reducer groups articles by category. Streamlit reads the saved output.")
     if use_export:
         st.code("application_1798127931784_0001")
@@ -96,10 +116,12 @@ source = b.selectbox("Publisher", ["All publishers"]+sources, label_visibility="
 order = c.selectbox("Sort", (["Recommended"] if page != "Latest" else []) +
                     ["Newest first","Oldest first"], label_visibility="collapsed")
 topic = st.pills("Topics", topics, label_visibility="collapsed")
+india = any(r.get("section") == "India" for r in rows) and st.checkbox("India feed only")
 feed = rank(rows, page, interests, history) if order == "Recommended" else rows
 if order == "Oldest first":
     feed = sorted(rows, key=lambda r:(not r["date"], r["date"]))
 feed = [r for r in feed if (not topic or topic == r["category"])
+        and (not india or r.get("section") == "India")
         and (source == "All publishers" or r["source"] == source)
         and query.lower().strip() in (r["title"]+" "+r["description"]).lower()]
 if not feed:
@@ -117,7 +139,8 @@ for i,row in enumerate(feed[(number-1)*9:number*9]):
             st.html(f'<img class="photo" alt="" referrerpolicy="no-referrer" src="{escape(row["image"])}">')
         st.html(f'<div class="tag">{escape(row["category"])} &nbsp; / &nbsp; {escape(row["source"])}</div>'
                 f'<div class="story">{escape(row["title"])}</div>')
-        st.caption(row["date"][:10] or "Date unavailable")
+        st.caption(datetime.fromisoformat(row["date"]).astimezone(IST).strftime(
+            "%d %b %Y · %H:%M IST") if row["date"] else "Date unavailable")
         st.text(row["description"] or "Visit the publisher for the full story.")
         with st.container(horizontal=True):
             if st.button("Details & similar", key=row["id"]):

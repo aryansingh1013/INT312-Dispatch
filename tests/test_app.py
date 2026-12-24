@@ -31,8 +31,10 @@ class NewsTests(unittest.TestCase):
     @patch("pipeline.collect", return_value=[])
     def test_offline(self, mock):
         app = AppTest.from_file(str(pipeline.DATA.parent / "app.py"), default_timeout=60).run()
+        self.assertIn("Offline archive", app.caption[0].value)
         if app.toggle:
-            self.assertIn("138 stories", app.caption[1].value)
+            app.toggle[0].set_value(True).run()
+            self.assertIn("138 stories", app.caption[0].value)
             app.toggle[0].set_value(False).run()
         self.assertIn("Offline archive", app.caption[0].value)
         self.assertFalse(app.exception)

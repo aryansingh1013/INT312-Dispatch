@@ -18,6 +18,7 @@ ENGLISH_STOP_WORDS = set(
 
 FEEDS = [
     ("BBC", "https://feeds.bbci.co.uk/news/world/rss.xml", "World"),
+    ("BBC", "https://feeds.bbci.co.uk/news/world/asia/india/rss.xml", "India"),
     ("BBC", "https://feeds.bbci.co.uk/sport/rss.xml", "Sports"),
     ("NASA", "https://www.nasa.gov/feed/", "Science"),
     ("NPR", "https://feeds.npr.org/1006/rss.xml", "Business"),
@@ -69,7 +70,9 @@ def process(entry, source, hint):
                   if m.get("type", "image").startswith("image")
                   and valid(m.get("url", m.get("href", "")))), "")
     return dict(id=hashlib.sha256(url.encode()).hexdigest(), title=title, description=desc,
-                url=url, source=source, date=date, image=image, keywords=[w for w, _ in words.most_common(7)], hint=hint, category=categorize(words, hint))
+                url=url, source=source, date=date, image=image, keywords=[w for w, _ in words.most_common(7)],
+                section=hint, hint="World" if hint == "India" else hint,
+                category=categorize(words, "World" if hint == "India" else hint))
 
 
 def fetch(feed):
@@ -101,7 +104,7 @@ def unique(rows):
 
 
 def collect():
-    with ThreadPoolExecutor(7) as pool:
+    with ThreadPoolExecutor(len(FEEDS)) as pool:
         return list(unique(r for batch in pool.map(fetch, FEEDS) for r in batch))
 
 
