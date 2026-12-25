@@ -17,6 +17,13 @@ ENGLISH_STOP_WORDS = set(
 )
 
 FEEDS = [
+    ("The Hindu", "https://www.thehindu.com/news/national/feeder/default.rss", "India"),
+    ("Indian Express", "https://indianexpress.com/section/india/feed/", "India"),
+    ("NDTV", "https://feeds.feedburner.com/ndtvnews-india-news", "India"),
+    ("Times of India", "https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms", "India"),
+    ("Economic Times", "https://economictimes.indiatimes.com/rssfeedstopstories.cms", "Business"),
+    ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml", "World"),
+    ("TechCrunch", "https://techcrunch.com/feed/", "Technology"),
     ("BBC", "https://feeds.bbci.co.uk/news/world/rss.xml", "World"),
     ("BBC", "https://feeds.bbci.co.uk/news/world/asia/india/rss.xml", "India"),
     ("BBC", "https://feeds.bbci.co.uk/sport/rss.xml", "Sports"),
@@ -103,9 +110,17 @@ def unique(rows):
             yield row
 
 
+class Collection(list):
+    """Keep collection counts alongside the articles for live reporting."""
+
 def collect():
     with ThreadPoolExecutor(len(FEEDS)) as pool:
-        return list(unique(r for batch in pool.map(fetch, FEEDS) for r in batch))
+        batches = list(pool.map(fetch, FEEDS))
+    raw = [r for batch in batches for r in batch]
+    result = Collection(unique(raw))
+    result.duplicates = len(raw) - len(result)
+    result.responding = sum(bool(b) for b in batches)
+    return result
 
 
 def load(use_export=False):

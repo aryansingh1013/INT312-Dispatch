@@ -32,3 +32,18 @@
 @media(max-width:850px){.planet{right:6%;transform:translateY(-44%) rotate(-19deg) scale(.8)}}
 @media(max-width:580px){.planet{right:-48px;transform:translateY(-44%) rotate(-19deg) scale(.54)}.wordmark{font-size:clamp(32px,10vw,54px)}}
 @media(prefers-reduced-motion:reduce){.turn{animation:none}}
+.st-key-feed_controls [data-testid="stCaptionContainer"] p{color:inherit}
+.st-key-lead,[class*="st-key-article_"]{background:color-mix(in srgb,currentColor 5%,transparent);border:1px solid #8396a53b;border-radius:18px;padding:18px;box-shadow:0 4px 0 #42798140,0 12px 25px #0001;backdrop-filter:blur(14px)}
+.st-key-lead{margin-bottom:12px}
+.story{color:inherit!important}
+.st-key-lead .story{font-size:clamp(26px,3vw,42px)}
+.st-key-lead .photo{aspect-ratio:1.45}
+.tag,[data-testid="stRadio"] label:has(input:checked) p{color:#23aa98}
+.ticker{display:flex;align-items:center;overflow:hidden;border-block:1px solid #809cab45;padding:8px 0;gap:16px}
+.ticker b{font:700 11px sans-serif;letter-spacing:1.5px;color:#ff916d}
+.ticker div{overflow:hidden;flex:1}
+.ticker section{width:max-content;display:flex;gap:40px;white-space:nowrap;animation:headlines 80s linear infinite}
+.ticker a{display:block;color:inherit!important;text-decoration:none;font-size:14px}
+.ticker:hover section,.ticker:focus-within section{animation-play-state:paused}
+@keyframes headlines{to{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){.ticker section{animation:none}.ticker div{overflow:auto}}

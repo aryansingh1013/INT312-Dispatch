@@ -22,9 +22,10 @@ For a fresh manual build, create the directories with `mkdir INT312 && cd INT312
 
 ## Pipeline
 
-1. pipeline.py requests eight RSS sections concurrently. It strips HTML, normalizes whitespace and UTC dates, extracts frequent non-stopwords, scores topic matches plus a feed prior, then keeps the newest record per canonical link or normalized headline. Run `python pipeline.py` to refresh the NASA archive from live entries.
-2. ranking.py puts unopened stories first, then selected categories, then categories opened more often. Ties keep newest first. Similar stories share a category. Trending counts articles per category in the loaded feed.
-3. app.py caches results for two minutes. Details opens a session-local reading interaction. Charts cover the entire loaded dataset. Topic rules can misclassify stories and syndicated paraphrases may survive deduplication. Feed availability and remote thumbnails depend on publishers.
+1. pipeline.py reads 15 RSS feeds from 11 publishers. The number available can change. It skips invalid records and keeps the newest entry for each normalized title or canonical URL.
+2. discovery.py scores selected interests (+5), opened categories (+2 per story), saves (+4), likes (+3) and dislikes (-3). An opened article loses five points. Details records an open. External clicks are not tracked. Profiles last for the current session.
+3. The Globe view uses a Streamlit custom component with bundled [Natural Earth country outlines](https://www.naturalearthdata.com/about/terms-of-use/). It needs no other web server. Country matches are based on place mentions and feed sections. Perspectives suggests related coverage using shared words, not verified equivalence.
+4. [Task 2 batch and Hive guide](TASK-2.md)
 
 ## Deployment
 
