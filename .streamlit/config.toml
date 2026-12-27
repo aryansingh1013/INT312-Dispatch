@@ -1,6 +1,14 @@
 [theme]
-base="dark"
-primaryColor="#39bca9"
-backgroundColor="#081424"
-secondaryBackgroundColor="#16263b"
-textColor="#f1f6fa"
+font = "Public Sans:https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap"
+headingFont = "Newsreader:https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap"
+baseRadius = "6px"
+[theme.dark]
+primaryColor = "#00E5B0"
+backgroundColor = "#080D18"
+secondaryBackgroundColor = "#111A2A"
+textColor = "#F2F5F8"
+[theme.light]
+primaryColor = "#007A5E"
+backgroundColor = "#F4F6F8"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#101828"

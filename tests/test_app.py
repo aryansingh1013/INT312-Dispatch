@@ -45,10 +45,13 @@ class NewsTests(unittest.TestCase):
     def test_offline(self, mock):
         app = AppTest.from_file(str(pipeline.DATA.parent / "app.py"), default_timeout=60).run()
         self.assertIn("Offline archive", app.caption[0].value)
-        if app.toggle:
-            app.toggle[0].set_value(True).run()
-            self.assertIn("138 stories", app.caption[0].value)
-            app.toggle[0].set_value(False).run()
+        app.selectbox(key="mode").set_value("Original Hadoop snapshot").run()
+        self.assertIn("138 stories", app.caption[0].value)
+        app.radio[0].set_value("Analytics").run()
+        self.assertFalse(app.exception)
+        self.assertEqual(len(app.get("plotly_chart")), 7)
+        app.radio[0].set_value("Latest").run()
+        app.selectbox(key="mode").set_value("Live RSS news").run()
         self.assertIn("Offline archive", app.caption[0].value)
         self.assertFalse(app.exception)
         self.assertTrue(app.button)

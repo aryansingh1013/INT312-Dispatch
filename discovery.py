@@ -52,10 +52,12 @@ def score(row, interests, opened, saved, votes):
     return points - 5*(row["id"] in opened)
 
 
+IGNORED = ENGLISH_STOP_WORDS | set("over new after says live news updates india amid more first from into about".split())
+
+
 def groups(rows):
     """Pair related headlines from distinct publishers within two days."""
-    ignored = ENGLISH_STOP_WORDS | set("over new after says live news updates india amid more first from into about".split())
-    terms = [set(re.findall(r"[a-z]{4,}",r["title"].lower()))-ignored for r in rows]
+    terms = [set(re.findall(r"[a-z]{4,}",r["title"].lower()))-IGNORED for r in rows]
     related = {}
     for i,a in enumerate(rows):
         for j in range(i+1,len(rows)):
