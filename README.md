@@ -1,9 +1,4 @@
 # Dispatch
-
-[Task 1 — CMD and viva walkthrough](TASK-1-VIVA.md)
-
-Task 2 adds live news, automatic checks every two minutes, manual refresh, India filtering and IST timestamps.
-
 Multi-Source News Aggregation & Personalized Recommendation Engine for INT312.
 
 ## Windows CMD
